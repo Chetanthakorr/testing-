@@ -4,14 +4,15 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const root = __dirname;
+const root = path.resolve(__dirname);
 const port = Number(process.env.PORT) || 8080;
 const cleanRoutes = {
   '/blog/construction-and-infrastructure-development-lubumbashi': 'congo-prime-construction-and-infrastructure-development-lubumbashi.html',
   '/blog/emerging-housing-design-trends-kolwezi': 'congo-prime-emerging-housing-design-trends-kolwezi.html',
   '/blog/10-points-designing-home-interior': 'congo-prime-10-points-designing-home-interior.html',
   '/blog/building-solid-ground-land-acquisition-permits-haut-katanga': 'congo-prime-building-solid-ground-land-acquisition-permits-haut-katanga.html',
-  '/blog/engineering-katanga-homes-defeat-wet-season': 'congo-prime-engineering-katanga-homes-defeat-wet-season.html'
+  '/blog/engineering-katanga-homes-defeat-wet-season': 'congo-prime-engineering-katanga-homes-defeat-wet-season.html',
+  '/blog/ededded': 'congo-prime-ededded.html',
 };
 const legacyRoutes = {
   '/10-points-blog.html': '/blog/10-points-designing-home-interior',
@@ -76,12 +77,24 @@ http.createServer((request, response) => {
     return;
   }
 
+  if (pathname === '/blog' || pathname === '/blog/') {
+    sendFile(response, 'blog.html');
+    return;
+  }
+
+  const articleRoute = /^\/blog\/([a-z0-9_-]+)\/?$/.exec(pathname);
+  if (articleRoute) {
+    const slug = articleRoute[1];
+    sendFile(response, cleanRoutes[`/blog/${slug}`] || `congo-prime-${slug}.html`);
+    return;
+  }
+
   if (cleanRoutes[pathname]) {
     sendFile(response, cleanRoutes[pathname]);
     return;
   }
 
   sendFile(response, pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, ''));
-}).listen(port, () => {
+}).listen(port, '127.0.0.1', () => {
   console.log(`Congo Prime local server: http://127.0.0.1:${port}`);
 });

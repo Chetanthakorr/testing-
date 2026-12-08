@@ -108,8 +108,7 @@
           </a>
           <span class="topbar-user">
             <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
-            {% if request.user.is_superuser %}<span class="badge badge-draft" style="margin-left:4px">Admin</span>{%
-            endif %}
+            {% if request.user.is_superuser %}<span class="badge badge-draft" style="margin-left:4px">Admin</span>{% endif %}
           </span>
         </div>
       </div>
