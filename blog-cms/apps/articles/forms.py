@@ -34,12 +34,12 @@ class ArticleForm(forms.ModelForm):
             'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Article title'}),
             'slug': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'url-slug'}),
             'excerpt': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Short summary (shown on listing page)'}),
-            'content': forms.Textarea(attrs={'id': 'article-content-editor', 'class': 'form-control content-editor', 'rows': 20}),
+            'content': forms.Textarea(attrs={'id': 'id_content', 'class': 'form-control content-editor', 'rows': 20}),
             'featured_image_alt': forms.TextInput(attrs={'class': 'form-control'}),
             'seo_title': forms.TextInput(attrs={'class': 'form-control', 'maxlength': 70}),
             'seo_description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'maxlength': 160}),
             'canonical_url': forms.URLInput(attrs={'class': 'form-control'}),
-            'published_at': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
-            'scheduled_at': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'published_at': forms.DateTimeInput(format='%Y-%m-%dT%H:%M', attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'scheduled_at': forms.DateTimeInput(format='%Y-%m-%dT%H:%M', attrs={'class': 'form-control', 'type': 'datetime-local'}),
         }
 

@@ -61,7 +61,12 @@ function initCharCounters() {
 function initQuillEditor() {
   const editorEl = document.getElementById('quill-editor-container');
   const hiddenTextarea = document.getElementById('id_content');
-  if (!editorEl || !hiddenTextarea || typeof Quill === 'undefined') return;
+  if (!editorEl || !hiddenTextarea) return;
+
+  if (typeof Quill === 'undefined') {
+    initOfflineEditor(editorEl, hiddenTextarea);
+    return;
+  }
 
   const quill = new Quill('#quill-editor-container', {
     theme: 'snow',
@@ -78,23 +83,28 @@ function initQuillEditor() {
     }
   });
 
+  hiddenTextarea.style.display = 'none';
+  hiddenTextarea.required = false;
+
   // Populate from textarea
   if (hiddenTextarea.value.trim()) {
     quill.root.innerHTML = hiddenTextarea.value;
   }
 
+  let showingHTML = false;
+
   // On form submit, copy Quill HTML to textarea
   const form = document.getElementById('article-form');
   if (form) {
     form.addEventListener('submit', function() {
-      hiddenTextarea.value = quill.root.innerHTML;
+      if (!showingHTML) hiddenTextarea.value = quill.root.innerHTML;
     });
   }
 
   // Toggle HTML source view
   const toggleBtn = document.getElementById('toggle-html-btn');
-  let showingHTML = false;
   if (toggleBtn) {
+    toggleBtn.hidden = false;
     toggleBtn.addEventListener('click', function() {
       if (!showingHTML) {
         hiddenTextarea.value = quill.root.innerHTML;
@@ -111,6 +121,55 @@ function initQuillEditor() {
       }
     });
   }
+}
+
+function initOfflineEditor(editorEl, textarea) {
+  const toolbar = document.createElement('div');
+  toolbar.className = 'flex gap-2';
+  const editor = document.createElement('div');
+  editor.className = 'form-control content-editor';
+  editor.style.minHeight = '320px';
+  editor.contentEditable = 'true';
+  editor.setAttribute('role', 'textbox');
+  editor.setAttribute('aria-label', 'Article content');
+  editor.setAttribute('aria-multiline', 'true');
+  editor.innerHTML = textarea.value;
+  editorEl.append(toolbar, editor);
+
+  for (const [label, command, value] of [
+    ['Paragraph', 'formatBlock', 'p'],
+    ['Heading 2', 'formatBlock', 'h2'],
+    ['Heading 3', 'formatBlock', 'h3'],
+    ['Bold', 'bold'],
+    ['Italic', 'italic'],
+    ['List', 'insertUnorderedList']
+  ]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'toggle-editor-btn';
+    button.textContent = label;
+    button.addEventListener('mousedown', event => event.preventDefault());
+    button.addEventListener('click', () => {
+      editor.focus();
+      document.execCommand(command, false, value);
+    });
+    toolbar.append(button);
+  }
+
+  textarea.hidden = true;
+  textarea.required = false;
+  const toggle = document.getElementById('toggle-html-btn');
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    if (textarea.hidden) textarea.value = editor.innerHTML;
+    else editor.innerHTML = textarea.value;
+    textarea.hidden = !textarea.hidden;
+    editorEl.hidden = !textarea.hidden;
+    toggle.textContent = textarea.hidden ? 'HTML Source' : 'Visual Editor';
+  });
+  document.getElementById('article-form').addEventListener('submit', () => {
+    if (textarea.hidden) textarea.value = editor.innerHTML;
+  });
 }
 
 // Publish action buttons

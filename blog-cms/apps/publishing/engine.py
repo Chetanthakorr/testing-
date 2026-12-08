@@ -4,14 +4,13 @@ Congo Prime Blog CMS — Publishing Engine
 Responsibilities:
 1. Validate article before publish
 2. Render article to HTML using existing Congo Prime templates
-3. Write generated HTML to d:\prime-main\ directory
+3. Write generated HTML to the configured site directory
 4. Update blog.html listing page
-5. Update _redirects and server.js routing tables
+5. Update the site routing table
 6. Record publishing events in the audit log
 """
 import os
 import re
-import shutil
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -187,6 +186,8 @@ def _escape_html(text: str) -> str:
 def _format_date(dt) -> str:
     if dt is None:
         return ''
+    if isinstance(dt, datetime) and timezone.is_aware(dt):
+        dt = timezone.localtime(dt)
     if hasattr(dt, 'strftime'):
         return dt.strftime('%-d %b %Y') if os.name != 'nt' else dt.strftime('%d %b %Y').lstrip('0')
     return str(dt)
@@ -445,7 +446,7 @@ def render_blog_listing_html(articles) -> str:
         pub_date = article.published_at or article.created_at
         formatted_date = _format_date(pub_date)
         article_title = _escape_html(article.title)
-        article_url = f'/blog/{article.slug}'
+        article_url = f'/blog/{article.slug}/'
 
         if article.featured_image:
             img_src = article.featured_image.site_image_path
@@ -464,7 +465,7 @@ def render_blog_listing_html(articles) -> str:
         tag_names = ' '.join(t.name for t in article.tags.all())
         excerpt = _escape_html(article.excerpt or '')
 
-        cards_html += f'''                    <div class="news-block-three col-md-6 col-sm-12 col-xs-12 blog-card" data-categories="{cat_slugs}" data-search="{_escape_html(article.title)} {_escape_html(tag_names)}">
+        cards_html += f'''                    <div class="news-block-three col-md-6 col-sm-12 col-xs-12 blog-card" data-categories="{cat_slugs}" data-search="{_escape_html(article.title)} {_escape_html(tag_names)} {_escape_html(' '.join(t.slug for t in article.tags.all()))}">
                         <div class="inner-box">
                             <div class="image">
                                 <a href="{article_url}"><img loading="lazy" decoding="async" src="{img_src}" alt="{img_alt}" /></a>
@@ -657,7 +658,7 @@ def _atomic_write(path: Path, content: str):
     try:
         with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
             f.write(content)
-        shutil.move(tmp_path, str(path))
+        os.replace(tmp_path, path)
     except Exception:
         try:
             os.unlink(tmp_path)
@@ -687,14 +688,22 @@ def write_article_file(article, html: str):
     return output_path
 
 
-def update_blog_listing(user=None):
+def update_blog_listing(user=None, publishing_article=None):
     """
     Regenerate blog.html with all published articles (newest first).
     """
     from apps.articles.models import Article as ArticleModel
-    articles = ArticleModel.objects.filter(
-        status=ArticleModel.STATUS_PUBLISHED
-    ).order_by('-published_at').prefetch_related('categories', 'tags', 'featured_image', 'author')
+    from django.db.models import Q
+
+    published = Q(status=ArticleModel.STATUS_PUBLISHED)
+    if publishing_article is not None:
+        published |= Q(pk=publishing_article.pk)
+    articles = list(ArticleModel.objects.filter(published).prefetch_related(
+        'categories', 'tags', 'featured_image', 'author'
+    ))
+    if publishing_article is not None:
+        articles = [publishing_article if item.pk == publishing_article.pk else item for item in articles]
+    articles.sort(key=lambda item: item.published_at or item.created_at, reverse=True)
 
     html = render_blog_listing_html(articles)
     output_path = SITE_ROOT / 'blog.html'
@@ -735,40 +744,14 @@ def update_redirects(article):
         _atomic_write(redirects_path, '\n'.join(lines) + '\n')
 
 
-def update_server_routes(article):
-    """
-    Ensure server.js cleanRoutes contains the route for this article.
-    """
-    server_path = SITE_ROOT / 'server.js'
-    if not server_path.exists():
-        return
-
-    content = server_path.read_text(encoding='utf-8')
-    slug = article.slug
-    html_file = article.html_filename
-    route_entry = f"  '/blog/{slug}': '{html_file}',"
-
-    if f"'/blog/{slug}'" not in content:
-        # Insert before closing brace of cleanRoutes object
-        content = content.replace(
-            '};',
-            f'{route_entry}\n}};',
-            1  # Only first occurrence
-        )
-        _atomic_write(server_path, content)
-
-
 def publish_article(article, user) -> dict:
     """
     Full publishing pipeline:
     1. Validate
     2. Render HTML
     3. Write article file
-    4. Update blog listing
-    5. Update _redirects
-    6. Update server.js routes
-    7. Record publishing event
-    8. Update article status
+    4. Update redirects and blog listing
+    5. Update article status and record the publishing event
 
     Returns: {'success': bool, 'errors': list, 'output_path': str}
     """
@@ -787,16 +770,14 @@ def publish_article(article, user) -> dict:
         return {'success': False, 'errors': errors, 'output_path': None}
 
     try:
+        article.published_at = article.published_at or timezone.now()
         html = render_article_html(article)
         output_path = write_article_file(article, html)
-        update_blog_listing(user)
         update_redirects(article)
-        update_server_routes(article)
+        update_blog_listing(user, publishing_article=article)
 
         # Update article status
         article.status = article.STATUS_PUBLISHED
-        if not article.published_at:
-            article.published_at = timezone.now()
         article.save(update_fields=['status', 'published_at', 'updated_at'])
 
         PublishingEvent.objects.create(
