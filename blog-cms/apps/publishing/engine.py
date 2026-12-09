@@ -15,6 +15,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+from bs4 import BeautifulSoup
 from django.conf import settings
 from django.utils import timezone
 
@@ -435,7 +436,7 @@ def render_article_html(article) -> str:
     return html
 
 
-def render_blog_listing_html(articles) -> str:
+def render_blog_listing_html(articles, preserved_cards='') -> str:
     """
     Regenerate the blog.html listing page with published articles.
     Preserves full page structure from existing blog.html.
@@ -446,7 +447,7 @@ def render_blog_listing_html(articles) -> str:
         pub_date = article.published_at or article.created_at
         formatted_date = _format_date(pub_date)
         article_title = _escape_html(article.title)
-        article_url = f'/blog/{article.slug}/'
+        article_url = f'/blog/{article.slug}'
 
         if article.featured_image:
             img_src = article.featured_image.site_image_path
@@ -622,7 +623,7 @@ def render_blog_listing_html(articles) -> str:
                 <div id="blog-results-message" class="text-center" role="status" aria-live="polite" hidden></div>
                 <div class="row clearfix">
 
-{cards_html}
+{cards_html}{preserved_cards}
                 </div>
             </div>
         </div>
@@ -705,8 +706,20 @@ def update_blog_listing(user=None, publishing_article=None):
         articles = [publishing_article if item.pk == publishing_article.pk else item for item in articles]
     articles.sort(key=lambda item: item.published_at or item.created_at, reverse=True)
 
-    html = render_blog_listing_html(articles)
     output_path = SITE_ROOT / 'blog.html'
+    preserved_cards = ''
+    if output_path.exists():
+        existing_page = BeautifulSoup(output_path.read_text(encoding='utf-8'), 'html.parser')
+        managed_slugs = set(ArticleModel.objects.values_list('slug', flat=True))
+        for card in existing_page.select('.blog-card'):
+            read_more = card.select_one('.read-more[href]')
+            if not read_more:
+                continue
+            card_slug = read_more['href'].strip('/').split('/')[-1]
+            if card_slug not in managed_slugs:
+                preserved_cards += f'\n{card}\n'
+
+    html = render_blog_listing_html(articles, preserved_cards=preserved_cards)
     _atomic_write(output_path, html)
     return output_path
 
