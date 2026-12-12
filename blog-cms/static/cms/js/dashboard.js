@@ -1,4 +1,4 @@
-/* Congo Prime CMS — Dashboard JS */
+/* Congo Prime CMS - Dashboard JS */
 
 // Auto-generate slug from title
 function initSlugGenerator() {
@@ -28,7 +28,7 @@ function initSlugGenerator() {
     fetch(`/cms/articles/slug-check/?slug=${encodeURIComponent(slug)}&pk=${pk}`)
       .then(r => r.json())
       .then(data => {
-        slugStatus.textContent = data.available ? '✓ Available' : '✗ Already taken';
+        slugStatus.textContent = data.available ? '� Available' : '? Already taken';
         slugStatus.className = 'slug-status ' + (data.available ? 'ok' : 'taken');
       });
   }
@@ -98,6 +98,7 @@ function initQuillEditor() {
   if (form) {
     form.addEventListener('submit', function() {
       if (!showingHTML) hiddenTextarea.value = quill.root.innerHTML;
+      appendArticleSections(hiddenTextarea);
     });
   }
 
@@ -169,7 +170,178 @@ function initOfflineEditor(editorEl, textarea) {
   });
   document.getElementById('article-form').addEventListener('submit', () => {
     if (textarea.hidden) textarea.value = editor.innerHTML;
+    appendArticleSections(textarea);
   });
+}
+
+function initSectionFields() {
+  const textarea = document.getElementById('id_content');
+  const container = document.getElementById('article-sections-container');
+  const template = document.getElementById('article-section-template');
+  const addButton = document.getElementById('add-article-section');
+  if (!textarea || !container || !template || !addButton) return;
+
+  function bindSection(item) {
+    item.querySelector('.article-section-remove').addEventListener('click', function() {
+      if (container.children.length === 1) {
+        item.querySelector('.article-section-title').value = '';
+        item.querySelector('.article-section-copy').value = '';
+      } else {
+        item.remove();
+      }
+      renumberSections();
+    });
+  }
+
+  function addSection(titleValue, copyValue) {
+    const item = template.content.firstElementChild.cloneNode(true);
+    item.querySelector('.article-section-title').value = titleValue || '';
+    item.querySelector('.article-section-copy').value = copyValue || '';
+    bindSection(item);
+    container.appendChild(item);
+    renumberSections();
+  }
+
+  function renumberSections() {
+    Array.from(container.children).forEach(function(item, index) {
+      item.querySelector('.article-section-number').textContent = 'Section ' + (index + 1);
+    });
+  }
+
+  const savedContent = new DOMParser().parseFromString(textarea.value || '', 'text/html');
+  const savedSections = Array.from(savedContent.querySelectorAll('[data-cms-section="true"]'));
+  if (savedSections.length) container.replaceChildren();
+  savedSections.forEach(function(section) {
+    const heading = section.querySelector('h1,h2,h3,h4,h5,h6');
+    const copy = Array.from(section.querySelectorAll('p')).map(function(paragraph) {
+      const clone = paragraph.cloneNode(true);
+      clone.querySelectorAll('br').forEach(function(lineBreak) { lineBreak.replaceWith('\n'); });
+      return clone.textContent.trim();
+    }).filter(Boolean).join('\n\n');
+    addSection(heading ? heading.textContent.trim() : '', copy);
+    section.remove();
+  });
+  textarea.value = savedContent.body.innerHTML;
+  if (!container.children.length) addSection('', '');
+  else {
+    Array.from(container.children).forEach(bindSection);
+    renumberSections();
+  }
+
+  addButton.addEventListener('click', function() {
+    addSection('', '');
+    container.lastElementChild.querySelector('.article-section-title').focus();
+  });
+}
+
+function appendArticleSections(textarea) {
+  const container = document.getElementById('article-sections-container');
+  if (!textarea || !container) return;
+
+  const sections = [];
+  Array.from(container.children).forEach(function(item) {
+    const heading = item.querySelector('.article-section-title').value.trim();
+    const copy = item.querySelector('.article-section-copy').value.trim();
+    if (!heading && !copy) return;
+
+    const section = document.createElement('section');
+    section.className = 'cms-article-section';
+    section.setAttribute('data-cms-section', 'true');
+    if (heading) {
+      const headingElement = document.createElement('h3');
+      headingElement.textContent = heading;
+      section.appendChild(headingElement);
+    }
+    if (copy) {
+      const paragraph = document.createElement('p');
+      const safeCopy = copy.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      paragraph.innerHTML = safeCopy.replace(/\r?\n/g, '<br>');
+      section.appendChild(paragraph);
+    }
+    sections.push(section.outerHTML);
+  });
+
+  let baseContent = textarea.value.trim();
+  if (/^(?:<p>\s*(?:<br\s*\/?>|&nbsp;|\s)*<\/p>\s*)+$/i.test(baseContent)) baseContent = '';
+  textarea.value = [baseContent, ...sections].filter(Boolean).join('\n');
+}
+
+function initListingPreview() {
+  const title = document.getElementById('id_title');
+  const slug = document.getElementById('id_slug');
+  const excerpt = document.getElementById('id_excerpt');
+  const imageSelect = document.getElementById('id_featured_image');
+  const authorSelect = document.getElementById('id_author');
+  const publishedAt = document.getElementById('id_published_at');
+  const card = document.querySelector('.listing-preview-card');
+  if (!card) return;
+
+  const titlePreview = document.getElementById('listing-preview-title');
+  const excerptPreview = document.getElementById('listing-preview-excerpt');
+  const urlPreview = document.getElementById('listing-preview-url');
+  const imagePreview = document.getElementById('listing-preview-image');
+  const datePreview = document.getElementById('listing-preview-date');
+  const authorPreview = document.getElementById('listing-preview-author');
+  const categoriesPreview = document.getElementById('listing-preview-categories');
+  const openPreview = document.getElementById('listing-preview-open');
+  const defaultImage = imagePreview ? (imagePreview.dataset.defaultSrc || imagePreview.src) : '';
+
+  function update() {
+    const articleTitle = title && title.value.trim() ? title.value.trim() : 'Your blog title';
+    const articleSlug = slug && slug.value.trim() ? slug.value.trim().replace(/^\/+|\/+$/g, '') : 'your-article-slug';
+    if (titlePreview) titlePreview.textContent = articleTitle;
+    if (excerptPreview) excerptPreview.textContent = excerpt && excerpt.value.trim() ? excerpt.value.trim() : 'Your short summary will appear here on the blog listing page.';
+    if (urlPreview) urlPreview.textContent = 'https://congoprime.com/blog/' + articleSlug + '/';
+
+    if (imageSelect && imagePreview) {
+      const selectedImage = imageSelect.options[imageSelect.selectedIndex];
+      imagePreview.src = selectedImage && selectedImage.dataset.previewUrl ? selectedImage.dataset.previewUrl : defaultImage;
+      const altInput = document.getElementById('id_featured_image_alt');
+      imagePreview.alt = altInput && altInput.value.trim() ? altInput.value.trim() : articleTitle;
+    }
+
+    if (authorSelect && authorPreview) {
+      const selectedAuthor = authorSelect.options[authorSelect.selectedIndex];
+      authorPreview.textContent = selectedAuthor && selectedAuthor.value ? selectedAuthor.textContent.trim() : 'Congo Prime Editorial Team';
+    }
+
+    if (publishedAt && datePreview) {
+      if (publishedAt.value) {
+        const date = new Date(publishedAt.value);
+        datePreview.textContent = Number.isNaN(date.getTime()) ? 'Publication date' : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      } else {
+        datePreview.textContent = 'Date set on publish';
+      }
+    }
+
+    if (categoriesPreview) {
+      const selectedCategories = Array.from(document.querySelectorAll('input[name="categories"]:checked')).map(function(input) {
+        const label = input.closest('label');
+        return label ? label.textContent.trim() : '';
+      }).filter(Boolean);
+      categoriesPreview.replaceChildren();
+      (selectedCategories.length ? selectedCategories : ['Category']).forEach(function(name) {
+        const item = document.createElement('span');
+        item.textContent = name;
+        categoriesPreview.appendChild(item);
+      });
+    }
+
+    if (openPreview && card.dataset.published === 'true') {
+      openPreview.href = 'https://congoprime.com/blog/' + articleSlug + '/';
+    }
+  }
+
+  [title, slug, excerpt, imageSelect, authorSelect, publishedAt, document.getElementById('id_featured_image_alt')]
+    .filter(Boolean)
+    .forEach(function(element) {
+      element.addEventListener('input', update);
+      element.addEventListener('change', update);
+    });
+  document.querySelectorAll('input[name="categories"]').forEach(function(input) {
+    input.addEventListener('change', update);
+  });
+  update();
 }
 
 // Publish action buttons
@@ -207,8 +379,11 @@ function initSidebarToggle() {
 document.addEventListener('DOMContentLoaded', function() {
   initSlugGenerator();
   initCharCounters();
+  initSectionFields();
   initQuillEditor();
+  initListingPreview();
   initPublishButtons();
   initAlerts();
   initSidebarToggle();
 });
+

@@ -9913,3 +9913,41 @@ body {
 /* Clickable phone/email in contact lists keep the surrounding text colour */
 a.contact-link { color: inherit; }
 a.contact-link:hover, a.contact-link:focus { color: #daa520; text-decoration: underline; }
+
+.blog-single .inner-box .lower-content .lower-box .article-body ul,
+.blog-single .inner-box .lower-content .lower-box .article-body ol {
+	margin: 0 0 22px;
+	padding-left: 24px;
+}
+
+.blog-single .inner-box .lower-content .lower-box .article-body ul {
+	list-style: disc !important;
+}
+
+.blog-single .inner-box .lower-content .lower-box .article-body ol {
+	list-style: decimal !important;
+}
+
+.blog-single .inner-box .lower-content .lower-box .article-body li {
+	list-style: inherit !important;
+	margin-bottom: 8px;
+}
+
+.blog-single .inner-box .lower-content .lower-box .article-body li[data-list="bullet"] {
+	list-style: disc !important;
+}
+
+.blog-single .inner-box .lower-content .lower-box .article-body li[data-list="ordered"] {
+	list-style: decimal !important;
+}
+
+.blog-single .inner-box .lower-content .lower-box .article-body .ql-align-center { text-align: center; }
+.blog-single .inner-box .lower-content .lower-box .article-body .ql-align-right { text-align: right; }
+.blog-single .inner-box .lower-content .lower-box .article-body .ql-align-justify { text-align: justify; }
+.blog-single .inner-box .lower-content .lower-box .article-body .ql-indent-1 { padding-left: 3em; }
+.blog-single .inner-box .lower-content .lower-box .article-body .ql-indent-2 { padding-left: 6em; }
+
+.blog-single .inner-box .lower-content .lower-box .article-body .ql-ui {
+	display: none;
+}
+
