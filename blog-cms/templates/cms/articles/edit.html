@@ -1,5 +1,5 @@
 {% extends 'cms/base.html' %}
-{% block title %}{% if is_create %}New Article{% else %}Edit: {{ article.title|truncatechars:30 }}{% endif %} — Congo Prime CMS{% endblock %}
+{% block title %}{% if is_create %}New Article{% else %}Edit: {{ article.title|truncatechars:30 }}{% endif %} - Congo Prime CMS{% endblock %}
 {% block topbar_title %}{% if is_create %}New Article{% else %}Edit Article{% endif %}{% endblock %}
 
 {% block extra_css %}
@@ -25,6 +25,9 @@
   <div class="flex gap-2 items-center">
     {% if not is_create and article %}
       <a href="{% url 'preview:preview' article.pk %}" class="btn btn-outline btn-sm" target="_blank"><i class="fa fa-eye"></i> Preview</a>
+      {% if article.status == 'published' %}
+        <a href="https://congoprime.com{{ article.public_url }}" class="btn btn-gold btn-sm" target="_blank" rel="noopener"><i class="fa fa-external-link-alt"></i> Published Page</a>
+      {% endif %}
       <a href="{% url 'history:article' article.pk %}" class="btn btn-outline btn-sm"><i class="fa fa-history"></i> History</a>
     {% endif %}
     <a href="{% url 'articles:list' %}" class="btn btn-outline btn-sm"><i class="fa fa-arrow-left"></i> Back</a>
@@ -65,20 +68,93 @@
 
       <div class="form-card">
         <h3>
-          <i class="fa fa-align-left"></i> Content
+          <i class="fa fa-align-left"></i> Blog Content
           <button type="button" class="toggle-editor-btn" id="toggle-html-btn" hidden style="float:right;margin-top:2px;">HTML Source</button>
         </h3>
+        <p class="form-hint article-content-help">Add your introduction or existing article text here. Use the simple section fields below for each subheading and its text.</p>
         <!-- Quill visual editor container -->
         <div id="quill-editor-container"></div>
         <!-- Hidden textarea holds actual HTML content submitted -->
         {{ form.content }}
         {% if form.content.errors %}<div style="color:var(--danger);font-size:12px;">{{ form.content.errors }}</div>{% endif %}
+
+        <div class="article-section-builder">
+          <div class="article-section-builder-heading">
+            <div>
+              <h4>Subheadings &amp; Text</h4>
+              <p class="form-hint">Add one heading and its supporting text per section. Use the button to add another pair.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="add-article-section"><i class="fa fa-plus"></i> Add another pair</button>
+          </div>
+          <div id="article-sections-container">
+            <div class="article-section-item">
+              <div class="article-section-item-heading">
+                <strong class="article-section-number">Section 1</strong>
+                <button type="button" class="article-section-remove" aria-label="Remove this section"><i class="fa fa-trash"></i> Remove</button>
+              </div>
+              <div class="form-group">
+                <label>Subheading</label>
+                <input type="text" class="form-control article-section-title" placeholder="For example: Planning the Layout">
+              </div>
+              <div class="form-group">
+                <label>Sub text</label>
+                <textarea class="form-control article-section-copy" rows="4" placeholder="Write the supporting paragraph for this subheading."></textarea>
+              </div>
+            </div>
+          </div>
+          <template id="article-section-template">
+            <div class="article-section-item">
+              <div class="article-section-item-heading">
+                <strong class="article-section-number">Section</strong>
+                <button type="button" class="article-section-remove" aria-label="Remove this section"><i class="fa fa-trash"></i> Remove</button>
+              </div>
+              <div class="form-group">
+                <label>Subheading</label>
+                <input type="text" class="form-control article-section-title" placeholder="For example: Planning the Layout">
+              </div>
+              <div class="form-group">
+                <label>Sub text</label>
+                <textarea class="form-control article-section-copy" rows="4" placeholder="Write the supporting paragraph for this subheading."></textarea>
+              </div>
+            </div>
+          </template>
+        </div>
       </div>
 
     </div>
 
     <!-- RIGHT: Sidebar panels -->
     <div class="editor-sidebar">
+
+      <!-- Blog listing card preview -->
+      <div class="form-card listing-preview-card" data-published="{% if article and article.status == 'published' %}true{% else %}false{% endif %}">
+        <h3><i class="fa fa-th-large"></i> Blog Listing Preview</h3>
+        <div class="listing-preview">
+          <img id="listing-preview-image" data-default-src="{% url 'preview:asset' 'images/logo-2.webp' %}" src="{% if article and article.featured_image %}{% url 'preview:asset' article.featured_image.site_image_path %}{% else %}{% url 'preview:asset' 'images/logo-2.webp' %}{% endif %}" alt="{% if article %}{{ article.featured_image_alt|default:article.title }}{% else %}Blog featured image{% endif %}">
+          <div class="listing-preview-meta">
+            <span id="listing-preview-date">{% if article and article.published_at %}{{ article.published_at|date:'d M Y' }}{% else %}Date set on publish{% endif %}</span>
+            <span id="listing-preview-author">{% if article and article.author %}{{ article.author.name }}{% else %}Congo Prime Editorial Team{% endif %}</span>
+          </div>
+          <div id="listing-preview-categories" class="listing-preview-categories">
+            {% if article %}{% for category in article.categories.all %}<span>{{ category.name }}</span>{% empty %}<span>Category</span>{% endfor %}{% else %}<span>Category</span>{% endif %}
+          </div>
+          <h4 id="listing-preview-title">{{ form.title.value|default:'Your blog title' }}</h4>
+          <p id="listing-preview-excerpt">{{ form.excerpt.value|default:'Your short summary will appear here on the blog listing page.' }}</p>
+          <div class="listing-preview-actions">
+            <span class="listing-preview-readmore">Read more <i class="fa fa-arrow-right"></i></span>
+            <span class="listing-preview-share"><i class="fa fa-share-alt"></i> Share</span>
+          </div>
+        </div>
+        <div class="listing-preview-permalink">
+          <span>Article URL</span>
+          <code id="listing-preview-url">https://congoprime.com/blog/{{ form.slug.value|default:'your-article-slug' }}/</code>
+          {% if article and article.status == 'published' %}
+            <a id="listing-preview-open" href="https://congoprime.com{{ article.public_url }}" target="_blank" rel="noopener">Open published article <i class="fa fa-external-link-alt"></i></a>
+          {% else %}
+            <span id="listing-preview-open" class="listing-preview-unpublished">Publish the article to activate this link.</span>
+          {% endif %}
+        </div>
+      </div>
 
       <!-- Status & Dates -->
       <div class="form-card">
@@ -106,9 +182,9 @@
         <div class="form-group">
           <label>Select Image</label>
           <select name="featured_image" id="id_featured_image" class="form-control">
-            <option value="">— No featured image —</option>
+            <option value="">- No featured image -</option>
             {% for mf in form.featured_image.field.queryset %}
-              <option value="{{ mf.pk }}" {% if form.featured_image.value|stringformat:"s" == mf.pk|stringformat:"s" %}selected{% endif %}>
+              <option value="{{ mf.pk }}" data-preview-url="{% url 'preview:asset' mf.site_image_path %}" {% if form.featured_image.value|stringformat:"s" == mf.pk|stringformat:"s" %}selected{% endif %}>
                 {{ mf.filename }}
               </option>
             {% endfor %}
@@ -126,7 +202,7 @@
         <h3><i class="fa fa-user"></i> Author</h3>
         <div class="form-group">
           <select name="author" id="id_author" class="form-control">
-            <option value="">— No author —</option>
+            <option value="">- No author -</option>
             {% for a in form.author.field.queryset %}
               <option value="{{ a.pk }}" {% if form.author.value|stringformat:"s" == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>
             {% endfor %}
@@ -248,3 +324,4 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 {% endblock %}
+

@@ -1,5 +1,5 @@
 """
-Congo Prime Blog CMS — Publishing Engine
+Congo Prime Blog CMS - Publishing Engine
 
 Responsibilities:
 1. Validate article before publish
@@ -194,6 +194,34 @@ def _format_date(dt) -> str:
     return str(dt)
 
 
+def _render_article_body(content: str) -> str:
+    """Normalize saved rich text so all CMS articles share one body wrapper."""
+    body = BeautifulSoup(content or '', 'html.parser')
+    for wrapper in list(body.find_all('div', class_='text')):
+        if wrapper.parent is body:
+            wrapper.unwrap()
+    for paragraph in body.find_all('p'):
+        if not paragraph.get_text(strip=True) and not paragraph.find(['img', 'video', 'iframe', 'audio']):
+            paragraph.decompose()
+    for element in body.find_all(True):
+        element.attrs.pop('color', None)
+        style = element.get('style')
+        if style:
+            kept_declarations = []
+            for declaration in style.split(';'):
+                property_name, separator, value = declaration.partition(':')
+                if not separator or property_name.strip().lower() in {
+                    'color', 'font', 'font-size', 'font-family', 'line-height'
+                }:
+                    continue
+                kept_declarations.append(f'{property_name.strip()}: {value.strip()}')
+            if kept_declarations:
+                element['style'] = '; '.join(kept_declarations)
+            else:
+                element.attrs.pop('style', None)
+    return body.decode_contents()
+
+
 def render_article_html(article) -> str:
     """
     Generate a complete, standalone HTML file for the article,
@@ -222,6 +250,7 @@ def render_article_html(article) -> str:
 
     # Author
     author_name = article.author.name if article.author else 'Congo Prime'
+    article_body = _render_article_body(article.content)
 
     # Categories
     categories_html = ''
@@ -237,7 +266,7 @@ def render_article_html(article) -> str:
         tag_name = _escape_html(tag.name)
         tags_html += f'<a href="blog.html?q={tag_slug}">{tag_name}</a>\n'
 
-    # Recent posts sidebar — query 3 most recent published articles (excluding this one)
+    # Recent posts sidebar - query 3 most recent published articles (excluding this one)
     from apps.articles.models import Article as ArticleModel
     recent_posts = ArticleModel.objects.filter(
         status=ArticleModel.STATUS_PUBLISHED
@@ -246,7 +275,7 @@ def render_article_html(article) -> str:
     recent_posts_html = ''
     for rp in recent_posts:
         rp_title = _escape_html(rp.title)
-        rp_url = f'/blog/{rp.slug}'
+        rp_url = f'/blog/{rp.slug}/'
         rp_img = rp.featured_image.site_image_path if rp.featured_image else 'images/logo-2.webp'
         rp_img_alt = _escape_html(rp.featured_image_alt or rp.title)
         rp_date = _format_date(rp.published_at)
@@ -375,8 +404,8 @@ def render_article_html(article) -> str:
               <div class="blog-share" data-blog-share aria-label="Share this article"></div>
               <div class="lower-box">
                 <h3>{article_title}</h3>
-                <div class="text">
-{article.content}
+                <div class="text article-body">
+{article_body}
                 </div>
               </div>
             </div>
@@ -447,7 +476,7 @@ def render_blog_listing_html(articles, preserved_cards='') -> str:
         pub_date = article.published_at or article.created_at
         formatted_date = _format_date(pub_date)
         article_title = _escape_html(article.title)
-        article_url = f'/blog/{article.slug}'
+        article_url = f'/blog/{article.slug}/'
 
         if article.featured_image:
             img_src = article.featured_image.site_image_path
@@ -726,35 +755,36 @@ def update_blog_listing(user=None, publishing_article=None):
 
 def update_redirects(article):
     """
-    Ensure _redirects contains the clean URL → HTML filename mapping for this article.
+    Ensure _redirects contains the clean URL  HTML filename mapping for this article.
     Does NOT remove existing entries.
     """
     redirects_path = SITE_ROOT / '_redirects'
     clean_url = f'/blog/{article.slug}'
     html_file = article.html_filename
-    new_line = f'{clean_url} /{html_file} 200'
+    routes = [
+        f'{clean_url} /{html_file} 200',
+        f'{clean_url}/ /{html_file} 200',
+    ]
 
     content = ''
     if redirects_path.exists():
         content = redirects_path.read_text(encoding='utf-8')
 
-    # Only add if not already present
-    if clean_url not in content:
-        lines = content.rstrip('\n').split('\n')
-        # Find the canonical clean blog URLs section
-        insert_idx = None
-        for i, line in enumerate(lines):
-            if '# Canonical clean blog URLs' in line:
-                insert_idx = i + 1
-                break
+    lines = content.rstrip('\n').split('\n') if content else []
+    existing_routes = {line.split()[0] for line in lines if line.strip() and not line.lstrip().startswith('#')}
+    missing_routes = [route for route in routes if route.split()[0] not in existing_routes]
+    if not missing_routes:
+        return
 
-        if insert_idx is not None:
-            lines.insert(insert_idx, new_line)
-        else:
-            lines.insert(0, '# Canonical clean blog URLs')
-            lines.insert(1, new_line)
-
-        _atomic_write(redirects_path, '\n'.join(lines) + '\n')
+    insert_idx = next(
+        (i + 1 for i, line in enumerate(lines) if '# Canonical clean blog URLs' in line),
+        None,
+    )
+    if insert_idx is None:
+        lines = ['# Canonical clean blog URLs', *missing_routes, *lines]
+    else:
+        lines[insert_idx:insert_idx] = missing_routes
+    _atomic_write(redirects_path, '\n'.join(lines) + '\n')
 
 
 def publish_article(article, user) -> dict:
@@ -847,4 +877,5 @@ def unpublish_article(article, user) -> dict:
             error_message=str(e)
         )
         return {'success': False, 'errors': [str(e)]}
+
 

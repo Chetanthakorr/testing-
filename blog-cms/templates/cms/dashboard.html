@@ -1,5 +1,5 @@
 {% extends 'cms/base.html' %}
-{% block title %}Dashboard — Congo Prime Blog CMS{% endblock %}
+{% block title %}Dashboard - Congo Prime Blog CMS{% endblock %}
 {% block topbar_title %}Dashboard{% endblock %}
 
 {% block content %}
@@ -51,7 +51,10 @@
           <tbody>
             {% for a in recent_articles %}
             <tr>
-              <td><a href="{% url 'articles:edit' a.pk %}" style="color:var(--navy);font-weight:500;">{{ a.title|truncatechars:40 }}</a></td>
+              <td>
+                <a href="{% url 'articles:edit' a.pk %}" style="color:var(--navy);font-weight:500;">{{ a.title|truncatechars:40 }}</a>
+                {% if a.status == 'published' %}<a href="https://congoprime.com{{ a.public_url }}" class="article-public-link" target="_blank" rel="noopener">Open live article <i class="fa fa-external-link-alt"></i></a>{% endif %}
+              </td>
               <td><span class="badge badge-{{ a.status }}">{{ a.get_status_display }}</span></td>
               <td style="color:var(--text-muted);font-size:12px;">{{ a.updated_at|date:"d M Y" }}</td>
             </tr>
@@ -76,7 +79,7 @@
           <div class="action">
             <strong>{{ event.get_action_display }}</strong>:
             <a href="{% url 'articles:edit' event.article.pk %}" style="color:var(--navy);">{{ event.article.title|truncatechars:35 }}</a>
-            {% if not event.success %}<span style="color:var(--danger)"> ✗ Failed</span>{% endif %}
+            {% if not event.success %}<span style="color:var(--danger)"> ? Failed</span>{% endif %}
           </div>
           <div class="text-muted" style="font-size:11px;">by {{ event.performed_by }}</div>
         </div>
@@ -102,3 +105,4 @@
   </div>
 </div>
 {% endblock %}
+
