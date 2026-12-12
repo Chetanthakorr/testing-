@@ -15,6 +15,10 @@ _optimization/
 .claude/
 .vscode/
 
+# Local CMS databases and recovery copies must never be published.
+blog-cms/db.sqlite3
+blog-cms/db.sqlite3.*
+
 # OS / editor junk
 .DS_Store
 Thumbs.db
