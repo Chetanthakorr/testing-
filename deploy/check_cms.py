@@ -22,7 +22,7 @@ with transaction.atomic():
     client = Client()
     check(client, '/cms/articles/create/', 302)
     client.force_login(user)
-    check(client, '/cms/')
+    check(client, '/cms/dashboard/')
     response = check(client, '/cms/articles/create/')
     assert b'add-article-section' in response.content
     assert b'article-section-template' in response.content
