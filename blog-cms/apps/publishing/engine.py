@@ -521,6 +521,7 @@ def render_blog_listing_html(articles, preserved_cards='') -> str:
     blog_html = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
+<base href="/">
 <meta charset="utf-8">
 <title>Construction &amp; Design Insights in DRC | Congo Prime Blog</title>
 <!-- SEO metadata -->
