@@ -148,7 +148,7 @@ compose('run', '--rm', 'cms', 'python', 'manage.py', 'collectstatic', '--noinput
 compose('run', '--rm', 'cms', 'python', 'manage.py', 'check', '--deploy')
 compose('up', '-d')
 # Verify the app answers before modifying the public proxy.
-run('curl', '--fail', '--retry', '15', '--retry-connrefused', '--retry-delay', '2',
+run('curl', '--fail', '--retry', '15', '--retry-all-errors', '--retry-delay', '2',
     '-sS', '-o', '/dev/null', '-H', 'Host: congoprime.com',
     '-H', 'X-Forwarded-Proto: https', 'http://127.0.0.1:8083/cms/login/')
 snippet = ROOT / 'nginx-cms.conf'
