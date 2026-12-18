@@ -1,5 +1,5 @@
 {% extends 'cms/base.html' %}
-{% block title %}{% if is_create %}New Article{% else %}Edit: {{ article.title|truncatechars:30 }}{% endif %} - Congo Prime CMS{% endblock %}
+{% block title %}{% if is_create %}New Article{% else %}Edit: {{ article.title|truncatechars:30 }}{% endif %} — Congo Prime CMS{% endblock %}
 {% block topbar_title %}{% if is_create %}New Article{% else %}Edit Article{% endif %}{% endblock %}
 
 {% block extra_css %}
@@ -178,13 +178,13 @@
 
       <!-- Featured Image -->
       <div class="form-card">
-        <h3><i class="fa fa-image"></i> Featured Image</h3>
+        <h3><i class="fa fa-image"></i> Blog Images</h3>
         <div class="form-group">
-          <label>Select Image</label>
+          <label>Main blog image</label>
           <select name="featured_image" id="id_featured_image" class="form-control">
-            <option value="">- No featured image -</option>
+            <option value="">— No featured image —</option>
             {% for mf in form.featured_image.field.queryset %}
-              <option value="{{ mf.pk }}" data-preview-url="{% url 'preview:asset' mf.site_image_path %}" {% if form.featured_image.value|stringformat:"s" == mf.pk|stringformat:"s" %}selected{% endif %}>
+              <option value="{{ mf.pk }}" data-preview-url="{% url 'preview:asset' mf.listing_image.site_image_path %}" {% if form.featured_image.value|stringformat:"s" == mf.pk|stringformat:"s" %}selected{% endif %}>
                 {{ mf.filename }}
               </option>
             {% endfor %}
@@ -194,7 +194,8 @@
           <label>Image Alt Text</label>
           {{ form.featured_image_alt }}
         </div>
-        <div class="form-hint"><a href="{% url 'media_library:upload' %}" target="_blank"><i class="fa fa-upload"></i> Upload new image</a></div>
+        <p class="form-hint">The linked preview image appears on the blog listing card. Existing images without a pair are used in both places.</p>
+        <div class="form-hint"><a href="{% url 'media_library:upload' %}" target="_blank"><i class="fa fa-upload"></i> Upload main + preview images</a>. Save your article before leaving, then reload this editor to select a new upload.</div>
       </div>
 
       <!-- Author -->
@@ -202,7 +203,7 @@
         <h3><i class="fa fa-user"></i> Author</h3>
         <div class="form-group">
           <select name="author" id="id_author" class="form-control">
-            <option value="">- No author -</option>
+            <option value="">— No author —</option>
             {% for a in form.author.field.queryset %}
               <option value="{{ a.pk }}" {% if form.author.value|stringformat:"s" == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.name }}</option>
             {% endfor %}
@@ -324,4 +325,3 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 {% endblock %}
-
