@@ -1,5 +1,5 @@
 """
-Congo Prime Blog CMS - Publishing Engine
+Congo Prime Blog CMS — Publishing Engine
 
 Responsibilities:
 1. Validate article before publish
@@ -266,7 +266,7 @@ def render_article_html(article) -> str:
         tag_name = _escape_html(tag.name)
         tags_html += f'<a href="blog.html?q={tag_slug}">{tag_name}</a>\n'
 
-    # Recent posts sidebar - query 3 most recent published articles (excluding this one)
+    # Recent posts sidebar — query 3 most recent published articles (excluding this one)
     from apps.articles.models import Article as ArticleModel
     recent_posts = ArticleModel.objects.filter(
         status=ArticleModel.STATUS_PUBLISHED
@@ -479,8 +479,9 @@ def render_blog_listing_html(articles, preserved_cards='') -> str:
         article_url = f'/blog/{article.slug}/'
 
         if article.featured_image:
-            img_src = article.featured_image.site_image_path
-            img_alt = _escape_html(article.featured_image_alt or article.featured_image.alt_text or article.title)
+            listing_image = article.featured_image.listing_image
+            img_src = listing_image.site_image_path
+            img_alt = _escape_html(listing_image.alt_text or article.featured_image_alt or article.title)
         else:
             img_src = 'images/logo-2.webp'
             img_alt = article_title
@@ -756,7 +757,7 @@ def update_blog_listing(user=None, publishing_article=None):
 
 def update_redirects(article):
     """
-    Ensure _redirects contains the clean URL  HTML filename mapping for this article.
+    Ensure _redirects contains the clean URL → HTML filename mapping for this article.
     Does NOT remove existing entries.
     """
     redirects_path = SITE_ROOT / '_redirects'
@@ -878,5 +879,4 @@ def unpublish_article(article, user) -> dict:
             error_message=str(e)
         )
         return {'success': False, 'errors': [str(e)]}
-
 
