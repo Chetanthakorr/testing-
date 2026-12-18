@@ -2,15 +2,20 @@
 Media Library model
 """
 import os
+import uuid
+from pathlib import Path
 from django.db import models
 from django.contrib.auth.models import User
 
 
 def media_upload_path(instance, filename):
-    return f'blog/{filename}'
+    return f'blog/{uuid.uuid4().hex}{Path(filename).suffix.lower()}'
 
 
 class MediaFile(models.Model):
+    ROLE_CHOICES = [('general', 'Existing image'), ('main', 'Main blog image'), ('preview', 'Blog preview image')]
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='general', db_index=True)
+    preview_image = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='main_images')
     file = models.ImageField(upload_to=media_upload_path)
     filename = models.CharField(max_length=255, blank=True)
     alt_text = models.CharField(max_length=255, blank=True)
@@ -33,7 +38,13 @@ class MediaFile(models.Model):
 
     @property
     def url(self):
-        return self.file.url if self.file else ''
+        # Imported images may exist only in the website image directory.
+        from django.urls import reverse
+        return reverse('preview:asset', kwargs={'path': self.site_image_path}) if self.filename else ''
+
+    @property
+    def listing_image(self):
+        return self.preview_image or self
 
     @property
     def site_image_path(self):
