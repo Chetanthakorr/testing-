@@ -1,5 +1,10 @@
 """Media Library views"""
 import os
+import logging
+import shutil
+from pathlib import Path
+from django.conf import settings
+from django.db import transaction
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -7,70 +12,72 @@ from django.http import JsonResponse
 from django.contrib import messages
 from django.core.paginator import Paginator
 from .models import MediaFile
-
-
-ALLOWED_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'}
-MAX_SIZE_MB = 10
+from .forms import ImagePairForm
 
 
 @login_required
 def media_list(request):
     q = request.GET.get('q', '')
-    qs = MediaFile.objects.all()
+    qs = MediaFile.objects.select_related('preview_image').all()
+    role = request.GET.get('role', '')
+    if role in dict(MediaFile.ROLE_CHOICES):
+        qs = qs.filter(role=role)
     if q:
         qs = qs.filter(filename__icontains=q)
     paginator = Paginator(qs, 24)
     page = paginator.get_page(request.GET.get('page'))
-    return render(request, 'cms/media/list.html', {'media_files': page, 'q': q})
+    return render(request, 'cms/media/list.html', {'media_files': page, 'q': q, 'role': role, 'roles': MediaFile.ROLE_CHOICES})
 
 
 @login_required
 def media_upload(request):
-    if request.method == 'POST' and request.FILES.get('file'):
-        f = request.FILES['file']
-        # Validate
-        if f.content_type not in ALLOWED_TYPES:
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'error': 'Invalid file type. Upload JPEG, PNG, WebP, GIF or SVG.'}, status=400)
-            messages.error(request, 'Invalid file type.')
-            return redirect('media_library:list')
-        if f.size > MAX_SIZE_MB * 1024 * 1024:
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({'error': f'File too large. Max {MAX_SIZE_MB}MB.'}, status=400)
-            messages.error(request, f'File too large. Max {MAX_SIZE_MB}MB.')
-            return redirect('media_library:list')
-
-        alt_text = request.POST.get('alt_text', '')
-        caption = request.POST.get('caption', '')
-        media = MediaFile.objects.create(
-            file=f,
-            filename=f.name,
-            alt_text=alt_text,
-            caption=caption,
-            file_size=f.size,
-            mime_type=f.content_type,
-            uploaded_by=request.user,
-        )
-
-        # Also copy to site's images/blog/ directory
-        from django.conf import settings
-        site_root = settings.CONGOPRIME_SITE_ROOT
-        dest = site_root / 'images' / 'blog' / f.name
-        if not dest.exists():
-            import shutil
-            shutil.copy2(media.file.path, str(dest))
-
+    form = ImagePairForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST':
+        if form.is_valid():
+            stored_files, site_files = [], []
+            try:
+                with transaction.atomic():
+                    pair = {}
+                    destination = Path(settings.CONGOPRIME_SITE_ROOT) / 'images' / 'blog'
+                    destination.mkdir(parents=True, exist_ok=True)
+                    for role in ('main', 'preview'):
+                        uploaded = form.cleaned_data[role + '_image']
+                        media = MediaFile(role=role, alt_text=form.cleaned_data[role + '_alt_text'],
+                                          caption=form.cleaned_data['caption'], file_size=uploaded.size,
+                                          mime_type=uploaded.content_type, uploaded_by=request.user)
+                        media.file.save(uploaded.name, uploaded, save=False)
+                        stored_files.append((media.file.storage, media.file.name))
+                        media.filename = Path(media.file.name).name
+                        media.save()
+                        target = destination / media.filename
+                        with media.file.open('rb') as source, target.open('xb') as output:
+                            site_files.append(target)
+                            shutil.copyfileobj(source, output)
+                        pair[role] = media
+                    pair['main'].preview_image = pair['preview']
+                    pair['main'].save(update_fields=['preview_image'])
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({'id': pair['main'].pk, 'preview_id': pair['preview'].pk,
+                                         'url': pair['main'].url, 'preview_url': pair['preview'].url})
+                messages.success(request, 'Both images uploaded. Select the main image in your blog editor; its preview image is linked automatically.')
+                return redirect('media_library:detail', pk=pair['main'].pk)
+            except Exception:
+                logging.getLogger(__name__).exception('Image pair upload failed')
+                for storage, name in stored_files:
+                    try:
+                        storage.delete(name)
+                    except OSError:
+                        logging.getLogger(__name__).exception('Could not clean uploaded file')
+                for path in site_files:
+                    try:
+                        path.unlink(missing_ok=True)
+                    except OSError:
+                        logging.getLogger(__name__).exception('Could not clean site image')
+                form.add_error(None, 'The images could not be saved. Please try again; neither image was added to the library.')
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return JsonResponse({
-                'id': media.pk,
-                'url': media.url,
-                'filename': media.filename,
-                'site_path': media.site_image_path,
-            })
-        messages.success(request, f'Uploaded: {f.name}')
-        return redirect('media_library:list')
-
-    return render(request, 'cms/media/upload.html')
+            return JsonResponse({'errors': form.errors.get_json_data()}, status=400)
+        return render(request, 'cms/media/upload.html', {'form': form}, status=400)
+    return render(request, 'cms/media/upload.html', {'form': form})
 
 
 @login_required
