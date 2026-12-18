@@ -23,6 +23,9 @@ with transaction.atomic():
     check(client, '/cms/articles/create/', 302)
     client.force_login(user)
     check(client, '/cms/dashboard/')
+    check(client, '/cms/media/')
+    upload = check(client, '/cms/media/upload/')
+    assert b'Upload both images' in upload.content
     response = check(client, '/cms/articles/create/')
     assert b'add-article-section' in response.content
     assert b'article-section-template' in response.content
@@ -44,3 +47,4 @@ with transaction.atomic():
         print('PASS isolated unpublishing pipeline')
     transaction.set_rollback(True)
 print('PASS all deployment checks; no article changes retained')
+
