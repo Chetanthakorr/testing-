@@ -10,6 +10,7 @@ from apps.media_library.models import MediaFile
 
 
 class ArticleForm(forms.ModelForm):
+    featured_image = forms.ModelChoiceField(queryset=MediaFile.objects.exclude(role='preview').select_related('preview_image'), required=False)
     categories = forms.ModelMultipleChoiceField(
         queryset=Category.objects.all(),
         required=False,
