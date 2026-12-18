@@ -9,8 +9,9 @@
 
 <form method="get" class="filter-bar">
   <input type="text" name="q" value="{{ q }}" placeholder="Search by filename..." style="flex:1">
+  <select name="role" aria-label="Image category" class="form-control"><option value="">All image categories</option>{% for value,label in roles %}<option value="{{ value }}" {% if role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
   <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i></button>
-  {% if q %}<a href="{% url 'media_library:list' %}" class="btn btn-outline">Clear</a>{% endif %}
+  {% if q or role %}<a href="{% url 'media_library:list' %}" class="btn btn-outline">Clear</a>{% endif %}
 </form>
 
 {% if media_files %}
@@ -22,6 +23,8 @@
     </a>
     <div class="media-info">
       <div class="media-name" title="{{ mf.filename }}">{{ mf.filename }}</div>
+      <div>{{ mf.get_role_display }}</div>
+      {% if mf.preview_image %}<a href="{% url 'media_library:detail' mf.preview_image_id %}">View linked preview</a>{% endif %}
       <div style="font-size:10px;color:var(--text-muted);">{{ mf.uploaded_at|date:"d M Y" }}</div>
       <form method="post" action="{% url 'media_library:delete' mf.pk %}" onsubmit="return confirmDelete('Delete {{ mf.filename|escapejs }}?')">
         {% csrf_token %}
@@ -34,9 +37,9 @@
 
 {% if media_files.has_other_pages %}
 <ul class="pagination">
-  {% if media_files.has_previous %}<li><a href="?page={{ media_files.previous_page_number }}&q={{ q }}">&laquo;</a></li>{% endif %}
+  {% if media_files.has_previous %}<li><a href="?page={{ media_files.previous_page_number }}&q={{ q|urlencode }}&role={{ role|urlencode }}">&laquo;</a></li>{% endif %}
   <li><span class="current">{{ media_files.number }} / {{ media_files.paginator.num_pages }}</span></li>
-  {% if media_files.has_next %}<li><a href="?page={{ media_files.next_page_number }}&q={{ q }}">&raquo;</a></li>{% endif %}
+  {% if media_files.has_next %}<li><a href="?page={{ media_files.next_page_number }}&q={{ q|urlencode }}&role={{ role|urlencode }}">&raquo;</a></li>{% endif %}
 </ul>
 {% endif %}
 
