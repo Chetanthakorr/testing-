@@ -1,29 +1,33 @@
 {% extends 'cms/base.html' %}
-{% block title %}Upload Image — Congo Prime CMS{% endblock %}
-{% block topbar_title %}Upload Image{% endblock %}
+{% block title %}Upload Blog Images - Congo Prime CMS{% endblock %}
+{% block topbar_title %}Upload Blog Images{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h1>Upload Image</h1>
-  <a href="{% url 'media_library:list' %}" class="btn btn-outline btn-sm"><i class="fa fa-arrow-left"></i> Library</a>
+  <h1>Upload Blog Images</h1>
+  <a href="{% url 'media_library:list' %}" class="btn btn-outline btn-sm">Media Library</a>
 </div>
-<div class="form-card" style="max-width:520px;">
-  <h3><i class="fa fa-upload"></i> New Upload</h3>
-  <form method="post" enctype="multipart/form-data" action="{% url 'media_library:upload' %}">
-    {% csrf_token %}
-    <div class="form-group">
-      <label>Image File *</label>
-      <input type="file" name="file" class="form-control" accept="image/*" required>
-      <div class="form-hint">JPEG, PNG, WebP, GIF, SVG — max 10 MB.<br>File will also be copied to <code>images/blog/</code> in the site root.</div>
+<p>Upload two images together. Choose a main picture for the full article and a preview picture for its blog listing card.</p>
+<form method="post" enctype="multipart/form-data" action="{% url 'media_library:upload' %}">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;">
+    <div class="form-card">
+      <h3>1. Main blog image</h3>
+      <p class="form-hint">Shown at the top of the full article. Recommended: 1600 × 900 px.</p>
+      <div class="form-group"><label for="id_main_image">Main image *</label>{{ form.main_image }}{{ form.main_image.errors }}</div>
+      <div class="form-group"><label for="id_main_alt_text">Describe the main image</label>{{ form.main_alt_text }}{{ form.main_alt_text.errors }}</div>
     </div>
-    <div class="form-group">
-      <label>Alt Text</label>
-      <input type="text" name="alt_text" class="form-control" placeholder="Describe the image for screen readers and SEO">
+    <div class="form-card">
+      <h3>2. Blog preview image</h3>
+      <p class="form-hint">Shown on the blog listing card. Recommended: 800 × 500 px.</p>
+      <div class="form-group"><label for="id_preview_image">Preview image *</label>{{ form.preview_image }}{{ form.preview_image.errors }}</div>
+      <div class="form-group"><label for="id_preview_alt_text">Describe the preview image</label>{{ form.preview_alt_text }}{{ form.preview_alt_text.errors }}</div>
     </div>
-    <div class="form-group">
-      <label>Caption (optional)</label>
-      <input type="text" name="caption" class="form-control" placeholder="Optional caption">
-    </div>
-    <button type="submit" class="btn btn-primary btn-lg"><i class="fa fa-upload"></i> Upload</button>
-  </form>
-</div>
+  </div>
+  <div class="form-card">
+    <p class="form-hint">JPEG, PNG, WebP or GIF. Maximum 10 MB per image. Both images are required and saved as a linked pair.</p>
+    <div class="form-group"><label for="id_caption">Caption (optional)</label>{{ form.caption }}{{ form.caption.errors }}</div>
+    <button type="submit" class="btn btn-primary btn-lg"><i class="fa fa-upload"></i> Upload both images</button>
+  </div>
+</form>
 {% endblock %}
