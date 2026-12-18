@@ -8,7 +8,12 @@
 </div>
 <div style="display:grid;grid-template-columns:1fr 300px;gap:20px;">
   <div class="form-card text-center">
+    <h3>{{ media.get_role_display }}</h3>
     <img src="{{ media.url }}" alt="{{ media.alt_text|default:media.filename }}" style="max-width:100%;border-radius:5px;">
+    {% if media.preview_image %}
+    <h3 style="margin-top:24px;">Linked blog preview image</h3>
+    <a href="{% url 'media_library:detail' media.preview_image_id %}"><img src="{{ media.preview_image.url }}" alt="{{ media.preview_image.alt_text }}" style="max-width:100%;max-height:240px;"></a>
+    {% endif %}
   </div>
   <div class="form-card">
     <h3>Details</h3>
