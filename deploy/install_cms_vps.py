@@ -34,8 +34,13 @@ shutil.copy2(PROXY, backup / 'nginx.conf')
 app = ROOT / 'app'
 if app.exists():
     shutil.copytree(app, backup / 'app', ignore=shutil.ignore_patterns('__pycache__'))
-shutil.copytree(SOURCE / 'blog-cms', app, dirs_exist_ok=True,
-    ignore=shutil.ignore_patterns('*.sqlite3*', '*backup*', '__pycache__', '*.pyc', 'media', 'staticfiles', '.env'))
+def ignore_app_files(directory, names):
+    ignored = set(shutil.ignore_patterns('*.sqlite3*', '*backup*', '__pycache__', '*.pyc', '.env')(directory, names))
+    if Path(directory) == SOURCE / 'blog-cms':
+        ignored.update({'media', 'staticfiles'} & set(names))
+    return ignored
+
+shutil.copytree(SOURCE / 'blog-cms', app, dirs_exist_ok=True, ignore=ignore_app_files)
 data = ROOT / 'data'
 data.mkdir(exist_ok=True)
 database = data / 'db.sqlite3'
@@ -154,6 +159,7 @@ run('curl', '--fail', '--retry', '15', '--retry-all-errors', '--retry-delay', '2
 snippet = ROOT / 'nginx-cms.conf'
 write(snippet, """location = /cms { return 302 /cms/; }
 location ^~ /cms/ {
+    client_max_body_size 22m;
     proxy_pass http://127.0.0.1:8083;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
@@ -203,3 +209,4 @@ run('curl', '--fail', '-sS', '-o', '/dev/null', 'https://congoprime.com/cms/logi
 run('curl', '--fail', '-sS', '-o', '/dev/null', 'https://congoprime.com/blog/')
 print('CMS deployment completed: https://congoprime.com/cms/login/')
 print('Database and published content persist under /opt/congoprime-cms.')
+
