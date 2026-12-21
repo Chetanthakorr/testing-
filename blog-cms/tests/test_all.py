@@ -91,7 +91,7 @@ class ArticleModelTest(TestCase):
 
     def test_public_url(self):
         article = Article.objects.create(title='Kolwezi Housing', content='<p>x</p>')
-        self.assertEqual(article.public_url, f'/blog/{article.slug}')
+        self.assertEqual(article.public_url, f'/blog/{article.slug}/')
 
     def test_soft_delete(self):
         article = Article.objects.create(title='Delete Me', content='<p>x</p>')

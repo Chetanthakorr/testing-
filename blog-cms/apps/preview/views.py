@@ -66,6 +66,12 @@ def preview_article(request, pk):
 
 @login_required
 def preview_asset(request, path):
+    parts = Path(path).parts
+    public_roots = {'images', 'css', 'js', 'fonts', 'plugins'}
+    public_extensions = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.ico', '.avif',
+                         '.css', '.js', '.woff', '.woff2', '.ttf', '.eot', '.otf', '.mp4', '.webm'}
+    if not parts or parts[0] not in public_roots or any(p.startswith('.') for p in parts) or Path(path).suffix.lower() not in public_extensions:
+        raise Http404
     site_root = Path(settings.CONGOPRIME_SITE_ROOT).resolve()
     asset_path = (site_root / path).resolve()
     try:

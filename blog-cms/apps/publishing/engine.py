@@ -835,6 +835,12 @@ def publish_article(article, user) -> dict:
     from django.utils import timezone
 
     errors = validate_article(article)
+    # Keep previously published legacy articles editable without requiring a
+    # migration of their historical images. New publications need both images.
+    legacy_published = article.status == article.STATUS_PUBLISHED and bool(article.published_at)
+    if not legacy_published:
+        if not article.featured_image_id or not article.featured_image.preview_image_id:
+            errors.append('A main blog image and a linked blog preview image are required to publish.')
     if errors:
         event = PublishingEvent.objects.create(
             article=article,

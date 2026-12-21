@@ -1,4 +1,16 @@
 from django import forms
+from pathlib import Path
+
+
+def validate_blog_image(image):
+    if image.size > 10 * 1024 * 1024:
+        raise forms.ValidationError('Each image must be 10 MB or smaller.')
+    if image.image.format not in ('JPEG', 'PNG', 'WEBP', 'GIF'):
+        raise forms.ValidationError('Choose a JPEG, PNG, WebP or GIF image.')
+    extensions = {'JPEG': {'.jpg', '.jpeg'}, 'PNG': {'.png'}, 'WEBP': {'.webp'}, 'GIF': {'.gif'}}
+    if Path(image.name).suffix.lower() not in extensions[image.image.format]:
+        raise forms.ValidationError('The file extension must match the image format.')
+    return image
 
 
 class ImagePairForm(forms.Form):
@@ -21,8 +33,8 @@ class ImagePairForm(forms.Form):
             image = data.get(name)
             if not image:
                 continue
-            if image.size > 10 * 1024 * 1024:
-                self.add_error(name, 'Each image must be 10 MB or smaller.')
-            elif image.image.format not in ('JPEG', 'PNG', 'WEBP', 'GIF'):
-                self.add_error(name, 'Choose a JPEG, PNG, WebP or GIF image.')
+            try:
+                validate_blog_image(image)
+            except forms.ValidationError as error:
+                self.add_error(name, error)
         return data

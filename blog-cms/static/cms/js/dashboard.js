@@ -1,4 +1,4 @@
-/* Congo Prime CMS - Dashboard JS */
+/* Congo Prime CMS — Dashboard JS */
 
 // Auto-generate slug from title
 function initSlugGenerator() {
@@ -28,7 +28,7 @@ function initSlugGenerator() {
     fetch(`/cms/articles/slug-check/?slug=${encodeURIComponent(slug)}&pk=${pk}`)
       .then(r => r.json())
       .then(data => {
-        slugStatus.textContent = data.available ? '� Available' : '? Already taken';
+        slugStatus.textContent = data.available ? '✓ Available' : '✗ Already taken';
         slugStatus.className = 'slug-status ' + (data.available ? 'ok' : 'taken');
       });
   }
@@ -344,6 +344,30 @@ function initListingPreview() {
   update();
 }
 
+function initImageUploads() {
+  const cardImage = document.getElementById('listing-preview-image');
+  const urls = {};
+  ['main', 'preview'].forEach(function(role) {
+    const input = document.getElementById('id_' + role + '_upload');
+    const image = document.getElementById(role === 'main' ? 'main-upload-preview' : 'card-upload-preview');
+    if (!input || !image) return;
+    input.addEventListener('change', function() {
+      if (urls[role]) URL.revokeObjectURL(urls[role]);
+      const file = input.files[0];
+      image.hidden = !file;
+      if (file) {
+        urls[role] = URL.createObjectURL(file);
+        image.src = urls[role];
+        if (role === 'preview' && cardImage) cardImage.src = urls[role];
+      } else if (role === 'preview' && cardImage) {
+        const select = document.getElementById('id_featured_image');
+        const option = select && select.options[select.selectedIndex];
+        cardImage.src = option && option.dataset.previewUrl ? option.dataset.previewUrl : cardImage.dataset.defaultSrc;
+      }
+    });
+  });
+}
+
 // Publish action buttons
 function initPublishButtons() {
   document.querySelectorAll('[data-action]').forEach(function(btn) {
@@ -377,6 +401,7 @@ function initSidebarToggle() {
 
 // Init on DOM ready
 document.addEventListener('DOMContentLoaded', function() {
+  initImageUploads();
   initSlugGenerator();
   initCharCounters();
   initSectionFields();
@@ -386,4 +411,3 @@ document.addEventListener('DOMContentLoaded', function() {
   initAlerts();
   initSidebarToggle();
 });
-

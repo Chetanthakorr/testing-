@@ -84,6 +84,9 @@ def media_upload(request):
 @require_POST
 def media_delete(request, pk):
     media = get_object_or_404(MediaFile, pk=pk)
+    if media.featured_articles.exists() or media.og_articles.exists() or media.main_images.exists():
+        messages.error(request, 'This image is linked to an article or image pair and cannot be deleted.')
+        return redirect('media_library:detail', pk=pk)
     filename = media.filename
     try:
         if media.file and os.path.exists(media.file.path):

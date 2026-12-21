@@ -2,6 +2,7 @@
 Articles views — CRUD, publish, schedule, trash, restore
 """
 import json
+import logging
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -15,6 +16,22 @@ from .forms import ArticleForm
 from apps.history.models import ArticleRevision, PublishingEvent
 from apps.publishing.engine import publish_article, unpublish_article, render_article_html
 from apps.utils import unique_slug
+from apps.media_library.services import store_image_pair
+
+
+def _attach_uploads(form, article, user):
+    main = form.cleaned_data.get('main_upload')
+    preview = form.cleaned_data.get('preview_upload')
+    if main and preview:
+        try:
+            article.featured_image, _ = store_image_pair(
+                main, preview, user, main_alt=form.cleaned_data.get('featured_image_alt', '')
+            )
+        except Exception:
+            logging.getLogger(__name__).exception('Article image upload failed')
+            form.add_error(None, 'The images could not be saved. Please select both files and try again.')
+            return False
+    return True
 
 
 def _save_revision(article, user, note=''):
@@ -56,8 +73,8 @@ def article_list(request):
 @login_required
 def article_create(request):
     if request.method == 'POST':
-        form = ArticleForm(request.POST)
-        if form.is_valid():
+        form = ArticleForm(request.POST, request.FILES)
+        if form.is_valid() and _attach_uploads(form, form.instance, request.user):
             article = form.save(commit=False)
             article.created_by = request.user
             if not article.slug:
@@ -100,8 +117,8 @@ def article_edit(request, pk):
     article = get_object_or_404(Article, pk=pk)
     
     if request.method == 'POST':
-        form = ArticleForm(request.POST, instance=article)
-        if form.is_valid():
+        form = ArticleForm(request.POST, request.FILES, instance=article)
+        if form.is_valid() and _attach_uploads(form, form.instance, request.user):
             _save_revision(article, request.user, note='Edited')
             article = form.save(commit=False)
             if not article.slug:
@@ -131,9 +148,12 @@ def article_edit(request, pk):
                 )
                 messages.success(request, 'Article scheduled.')
             else:
-                article.status = Article.STATUS_DRAFT
-                article.save(update_fields=['status'])
-                messages.success(request, 'Draft saved.')
+                if article.status == Article.STATUS_PUBLISHED:
+                    messages.success(request, 'Changes saved. Publish again to update the live page.')
+                else:
+                    article.status = Article.STATUS_DRAFT
+                    article.save(update_fields=['status'])
+                    messages.success(request, 'Draft saved.')
             
             return redirect('articles:edit', pk=article.pk)
     else:
