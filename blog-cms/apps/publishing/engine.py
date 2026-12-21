@@ -465,6 +465,36 @@ def render_article_html(article) -> str:
     return html
 
 
+BLOG_LISTING_CSS = '''<style>
+.blog-page-section .blog-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px 30px;
+    margin: 0;
+}
+.blog-page-section .blog-card-grid::before,
+.blog-page-section .blog-card-grid::after { display: none; }
+.blog-page-section .blog-card-grid > .blog-card {
+    float: none;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+}
+.blog-page-section .blog-card-grid .image img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+@media (max-width: 767px) {
+    .blog-page-section .blog-card-grid {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 36px;
+    }
+}
+</style>'''
+
+
 def render_blog_listing_html(articles, preserved_cards='') -> str:
     """
     Regenerate the blog.html listing page with published articles.
@@ -549,6 +579,7 @@ def render_blog_listing_html(articles, preserved_cards='') -> str:
     <link href="css/style.css" rel="stylesheet">
 <link href="css/responsive.css" rel="stylesheet">
 <link href="css/social-sharing.css" rel="stylesheet">
+{BLOG_LISTING_CSS}
 
 <link rel="shortcut icon" href="images/favicon-icon.png" type="image/x-icon">
 <link rel="icon" href="images/favicon-icon.png" type="image/x-icon">
@@ -652,7 +683,7 @@ def render_blog_listing_html(articles, preserved_cards='') -> str:
     \t<div class="auto-container">
         \t<div class="inner-container">
                 <div id="blog-results-message" class="text-center" role="status" aria-live="polite" hidden></div>
-                <div class="row clearfix">
+                <div class="row blog-card-grid">
 
 {cards_html}{preserved_cards}
                 </div>
