@@ -249,7 +249,7 @@ def render_article_html(article) -> str:
         og_image_url = f'https://congoprime.com/{article.og_image.site_image_path}'
 
     # Author
-    author_name = article.author.name if article.author else 'Congo Prime'
+    author_name = 'CPC'
     article_body = _render_article_body(article.content)
 
     # Categories
@@ -358,6 +358,7 @@ def render_article_html(article) -> str:
 <link href="css/style.css" rel="stylesheet">
 <link href="css/responsive.css" rel="stylesheet">
 <link href="css/social-sharing.css" rel="stylesheet">
+{BLOG_TYPOGRAPHY_CSS}
 <link rel="shortcut icon" href="images/favicon-icon.png" type="image/x-icon">
 <link rel="icon" href="images/favicon-icon.png" type="image/x-icon">
 <script type="application/ld+json">
@@ -465,6 +466,99 @@ def render_article_html(article) -> str:
     return html
 
 
+BLOG_TYPOGRAPHY_CSS = '''<style>
+/* Shared by published articles, listings and CMS previews. */
+body .blog-page-section #blog-results-message {
+    margin: 0 0 18px;
+    text-align: right;
+    color: #52565a;
+    font: 600 15px/1.5 'Poppins', sans-serif;
+}
+body .blog-page-section .blog-card .upper-box,
+body .blog-single .lower-content .upper-box {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+}
+body .blog-page-section .blog-card .upper-box::before,
+body .blog-page-section .blog-card .upper-box::after,
+body .blog-single .lower-content .upper-box::before,
+body .blog-single .lower-content .upper-box::after { display: none; }
+body .blog-page-section .blog-card .posted-date,
+body .blog-single .lower-content .posted-date {
+    float: none;
+    margin: 0;
+    color: #242424;
+    font: 600 18px/1.4 'Poppins', sans-serif;
+}
+body .blog-page-section .blog-card .post-meta,
+body .blog-single .lower-content .post-meta {
+    float: none;
+    top: auto;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 10px;
+    margin: 0;
+}
+body .blog-page-section .blog-card .post-meta li,
+body .blog-single .lower-content .post-meta li {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    color: #626262;
+    font: 400 15px/1.5 'Open Sans', sans-serif;
+}
+body .blog-page-section .blog-card .post-meta li::after,
+body .blog-single .lower-content .post-meta li::after { display: none; }
+body .blog-page-section .blog-card .post-meta li + li::before,
+body .blog-single .lower-content .post-meta li + li::before {
+    content: '/';
+    margin-right: 10px;
+    color: #777;
+}
+body .blog-page-section .blog-card .lower-box h3,
+body .blog-page-section .blog-card .lower-box h3 a,
+body .blog-single .inner-box .lower-content .lower-box > h3 {
+    color: #242424 !important;
+    font: 600 24px/1.4 'Poppins', sans-serif !important;
+    overflow-wrap: anywhere;
+}
+body .blog-page-section .blog-card .lower-box h3 a:hover { color: #916900 !important; }
+body .blog-page-section .blog-card .lower-box .text,
+body .blog-single .inner-box .lower-content .lower-box .article-body,
+body .blog-single .inner-box .lower-content .lower-box .article-body p,
+body .blog-single .inner-box .lower-content .lower-box .article-body li,
+body .blog-single .inner-box .lower-content .lower-box .article-body blockquote {
+    color: #575b5e !important;
+    font: 400 16px/1.75 'Open Sans', sans-serif !important;
+}
+body .blog-single .inner-box .lower-content .lower-box .article-body * {
+    color: inherit !important;
+}
+body .blog-single .inner-box .lower-content .lower-box .article-body :is(h1,h2,h3,h4,h5,h6) {
+    color: #242424 !important;
+    font: 600 20px/1.4 'Poppins', sans-serif !important;
+    margin: 30px 0 16px;
+}
+body .blog-single .inner-box .lower-content .lower-box .article-body :is(h1,h2,h3,h4,h5,h6):first-child {
+    margin-top: 0;
+}
+body .blog-single .inner-box .lower-content .lower-box .article-body a {
+    color: #806000 !important;
+    text-decoration: underline;
+}
+@media (max-width: 767px) {
+    body .blog-page-section #blog-results-message { text-align: left; }
+    body .blog-page-section .blog-card .post-meta,
+    body .blog-single .lower-content .post-meta { justify-content: flex-start; }
+}
+</style>'''
+
+
 BLOG_LISTING_CSS = '''<style>
 .blog-page-section .blog-card-grid {
     display: grid;
@@ -500,6 +594,17 @@ def render_blog_listing_html(articles, preserved_cards='') -> str:
     Regenerate the blog.html listing page with published articles.
     Preserves full page structure from existing blog.html.
     """
+    articles = list(articles)
+    # Normalize any unmanaged legacy cards retained during static publishing.
+    preserved = BeautifulSoup(preserved_cards or '', 'html.parser')
+    for meta in preserved.select('.blog-card .post-meta'):
+        for item in meta.find_all('li', recursive=False):
+            if item.get_text(strip=True).lower().startswith('by:'):
+                item.clear()
+                item.append('By: CPC')
+    preserved_cards = str(preserved)
+    total = len(articles) + len(preserved.select('.blog-card'))
+    result_label = f"{total} {'blog' if total == 1 else 'blogs'} found."
     # Build article cards
     cards_html = ''
     for article in articles:
@@ -535,7 +640,7 @@ def render_blog_listing_html(articles, preserved_cards='') -> str:
                                 <div class="upper-box clearfix">
                                     <div class="posted-date pull-left">{formatted_date}</div>
                                     <ul class="post-meta pull-right">
-                                        <li>By: {_escape_html(article.author.name if article.author else 'Author')}</li>
+                                        <li>By: CPC</li>
                                         {cats_display}
                                     </ul>
                                 </div>
@@ -580,6 +685,7 @@ def render_blog_listing_html(articles, preserved_cards='') -> str:
 <link href="css/responsive.css" rel="stylesheet">
 <link href="css/social-sharing.css" rel="stylesheet">
 {BLOG_LISTING_CSS}
+{BLOG_TYPOGRAPHY_CSS}
 
 <link rel="shortcut icon" href="images/favicon-icon.png" type="image/x-icon">
 <link rel="icon" href="images/favicon-icon.png" type="image/x-icon">
@@ -682,7 +788,7 @@ def render_blog_listing_html(articles, preserved_cards='') -> str:
     <section class="blog-page-section">
     \t<div class="auto-container">
         \t<div class="inner-container">
-                <div id="blog-results-message" class="text-center" role="status" aria-live="polite" hidden></div>
+                <div id="blog-results-message" role="status" aria-live="polite">{result_label}</div>
                 <div class="row blog-card-grid">
 
 {cards_html}{preserved_cards}

@@ -135,7 +135,7 @@
           <img id="listing-preview-image" data-default-src="{% url 'preview:asset' 'images/logo-2.webp' %}" src="{% if article and article.featured_image %}{% url 'preview:asset' article.featured_image.listing_image.site_image_path %}{% else %}{% url 'preview:asset' 'images/logo-2.webp' %}{% endif %}" alt="{% if article %}{{ article.featured_image_alt|default:article.title }}{% else %}Blog featured image{% endif %}">
           <div class="listing-preview-meta">
             <span id="listing-preview-date">{% if article and article.published_at %}{{ article.published_at|date:'d M Y' }}{% else %}Date set on publish{% endif %}</span>
-            <span id="listing-preview-author">{% if article and article.author %}{{ article.author.name }}{% else %}Congo Prime Editorial Team{% endif %}</span>
+            <span id="listing-preview-author">By: CPC</span>
           </div>
           <div id="listing-preview-categories" class="listing-preview-categories">
             {% if article %}{% for category in article.categories.all %}<span>{{ category.name }}</span>{% empty %}<span>Category</span>{% endfor %}{% else %}<span>Category</span>{% endif %}

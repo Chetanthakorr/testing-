@@ -227,7 +227,7 @@ body { font-family: 'Poppins', 'Segoe UI', sans-serif; background: var(--bg); co
 .listing-preview-meta { display: flex; gap: 8px; justify-content: space-between; padding: 12px 12px 4px; color: var(--text-muted); font-size: 10px; }
 .listing-preview-categories { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 12px 0; }
 .listing-preview-categories span { color: var(--gold); font-size: 10px; }
-.listing-preview h4 { padding: 10px 12px 0; margin: 0; color: var(--navy); font-size: 16px; line-height: 1.4; }
+.listing-preview h4 { padding: 10px 12px 0; margin: 0; color: #242424; font-size: 16px; line-height: 1.4; }
 .listing-preview p { padding: 8px 12px 0; margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.6; }
 .listing-preview-actions { display: flex; align-items: center; gap: 6px; padding: 4px 12px 12px; }
 .listing-preview-readmore { display: inline-block; padding: 8px 14px; border-radius: 20px; background: var(--gold); color: var(--navy); font-size: 11px; font-weight: 600; }

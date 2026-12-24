@@ -300,9 +300,8 @@ function initListingPreview() {
       imagePreview.alt = altInput && altInput.value.trim() ? altInput.value.trim() : articleTitle;
     }
 
-    if (authorSelect && authorPreview) {
-      const selectedAuthor = authorSelect.options[authorSelect.selectedIndex];
-      authorPreview.textContent = selectedAuthor && selectedAuthor.value ? selectedAuthor.textContent.trim() : 'Congo Prime Editorial Team';
+    if (authorPreview) {
+      authorPreview.textContent = 'By: CPC';
     }
 
     if (publishedAt && datePreview) {
