@@ -212,7 +212,7 @@
 
       <!-- Author -->
       <div class="form-card">
-        <h3><i class="fa fa-user"></i> Author</h3>
+        <h3><i class="fa fa-user"></i> Internal author</h3>
         <div class="form-group">
           <select name="author" id="id_author" class="form-control">
             <option value="">— No author —</option>
@@ -221,6 +221,7 @@
             {% endfor %}
           </select>
         </div>
+        <div class="form-hint">Public byline is always CPC.</div>
         <div class="form-hint"><a href="{% url 'authors:create' %}" target="_blank"><i class="fa fa-plus"></i> Create new author</a></div>
       </div>
 
